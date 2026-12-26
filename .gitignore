@@ -1,0 +1,21 @@
+# Python / 虚拟环境
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# 点云数据与导出报告（防误提交大型测试文件）
+*.pcd
+*.ply
+*.xyz
+*.lvx
+*.lvx2
+reports/
+tmp/
+outputs/
+lidar_report_*.html
+.DS_Store
+Thumbs.db

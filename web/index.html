@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>激光雷达来料精度验收工具</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface-soft: #f8fafc;
+    --border: #dbe3ee;
+    --text: #0f172a;
+    --muted: #475569;
+    --subtle: #64748b;
+    --primary: #1d4ed8;
+    --primary-hover: #1e40af;
+    --primary-soft: #eff6ff;
+    --green: #059669;
+    --green-bg: #ecfdf5;
+    --green-bd: #6ee7b7;
+    --amber: #d97706;
+    --amber-bg: #fffbeb;
+    --amber-bd: #fcd34d;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --red-bd: #fca5a5;
+    --radius: 14px;
+    --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+  }
+  /* 顶栏 */
+  .topbar {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    color: #fff;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.22);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+  .brand p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: #cbd5e1;
+  }
+  .nav-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .nav-btn {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.08);
+    color: #e2e8f0;
+    padding: 8px 15px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: inherit;
+  }
+  .nav-btn:hover { background: rgba(255, 255, 255, 0.18); color: #fff; }
+  .nav-btn.active {
+    background: #ffffff;
+    color: #1e3a8a;
+    border-color: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  }
+  .exit-btn {
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    background: rgba(220, 38, 38, 0.18);
+    color: #fecaca;
+    padding: 7px 13px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .exit-btn:hover { background: rgba(220, 38, 38, 0.35); color: #fff; }
+
+  /* 主容器 */
+  .container {
+    max-width: 1180px;
+    margin: 22px auto 48px;
+    padding: 0 18px;
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* 卡片 */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    box-shadow: var(--shadow);
+    margin-bottom: 18px;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 16.5px;
+    font-weight: 700;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-sub {
+    color: var(--muted);
+    font-size: 13.5px;
+    margin: 4px 0 0;
+  }
+
+  /* 快速体验条 */
+  .demo-bar {
+    background: linear-gradient(90deg, #eff6ff 0%, #f0fdf4 100%);
+    border: 1px solid #bfdbfe;
+    border-radius: 12px;
+    padding: 13px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .demo-bar-text {
+    font-size: 13.5px;
+    color: #1e3a8a;
+  }
+  .demo-bar-text strong { color: #0f172a; }
+  .demo-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* 按钮 */
+  .btn {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 9px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { background: #f8fafc; border-color: #94a3b8; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    padding: 11px 24px;
+    font-size: 15px;
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
+  }
+  .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+  .btn-green {
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+    color: #065f46;
+  }
+  .btn-green:hover { background: #d1fae5; }
+  .btn-red-soft {
+    background: #fef2f2;
+    border-color: #fca5a5;
+    color: #991b1b;
+  }
+  .btn-red-soft:hover { background: #fee2e2; }
+  .btn-blue-soft {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1e40af;
+  }
+  .btn-blue-soft:hover { background: #dbeafe; }
+
+  /* 步骤表单 */
+  .step-box {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    background: var(--surface-soft);
+    margin-bottom: 12px;
+  }
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+  .step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .step-title { font-weight: 700; font-size: 14.5px; }
+  .tag {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .tag-req { background: #fee2e2; color: #b91c1c; }
+  .tag-rec { background: #dbeafe; color: #1d4ed8; }
+  .tag-opt { background: #e2e8f0; color: #475569; }
+  .step-hint {
+    font-size: 12.8px;
+    color: var(--muted);
+    margin: 0 0 10px 32px;
+  }
+  .input-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-left: 32px;
+    flex-wrap: wrap;
+  }
+  input[type="text"], input[type="number"] {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 13.5px;
+    font-family: inherit;
+    background: #fff;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input[type="text"]:focus, input[type="number"]:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+  }
+  .path-input { flex: 1; min-width: 240px; font-family: Consolas, "Microsoft YaHei", monospace; }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin-left: 32px;
+  }
+  .field-group label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .field-group input { width: 100%; }
+
+  /* 进度条 */
+  .progress-wrap {
+    display: none;
+    margin-top: 16px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .progress-wrap.show { display: block; }
+  .progress-track {
+    height: 11px;
+    background: #dbeafe;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #2563eb, #0ea5e9);
+    border-radius: 999px;
+    transition: width 0.25s ease;
+  }
+
+  /* 报告区 */
+  .report-section { display: none; }
+  .report-section.show { display: block; }
+  .verdict-banner {
+    border-radius: 14px;
+    padding: 20px 22px;
+    border: 2px solid;
+    margin-bottom: 18px;
+  }
+  .verdict-EXCELLENT { background: var(--green-bg); border-color: var(--green-bd); color: #065f46; }
+  .verdict-ACCEPTABLE { background: var(--amber-bg); border-color: var(--amber-bd); color: #92400e; }
+  .verdict-FAIL { background: var(--red-bg); border-color: var(--red-bd); color: #991b1b; }
+  .verdict-INCOMPLETE { background: #f1f5f9; border-color: #94a3b8; color: #334155; }
+  .verdict-title { font-size: 22px; font-weight: 800; margin: 0 0 6px; }
+  .verdict-desc { font-size: 14.5px; margin: 0 0 8px; }
+  .verdict-rec { font-size: 14px; font-weight: 700; margin: 0; }
+
+  .warn-box {
+    background: #fff7ed;
+    border: 1px solid #fdba74;
+    color: #9a3412;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    font-size: 13.5px;
+  }
+  .warn-box ul { margin: 6px 0 0 18px; padding: 0; }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .metric-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    background: #fff;
+    border-left: 5px solid #cbd5e1;
+  }
+  .metric-card.st-EXCELLENT { border-left-color: var(--green); }
+  .metric-card.st-ACCEPTABLE { border-left-color: var(--amber); }
+  .metric-card.st-FAIL { border-left-color: var(--red); background: #fffafa; }
+  .metric-card.st-WARN { border-left-color: #ea580c; background: #fffbf7; }
+  .metric-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .metric-name { font-weight: 700; font-size: 14.5px; }
+  .pill {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .pill-EXCELLENT { background: #d1fae5; color: #065f46; }
+  .pill-ACCEPTABLE { background: #fef3c7; color: #92400e; }
+  .pill-FAIL { background: #fee2e2; color: #991b1b; }
+  .pill-WARN { background: #ffedd5; color: #9a3412; }
+  .pill-SKIP { background: #e2e8f0; color: #475569; }
+  .metric-val {
+    font-family: Consolas, "Microsoft YaHei", monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .metric-thresh { font-size: 12px; color: var(--subtle); margin-bottom: 6px; }
+  .metric-exp { font-size: 12.8px; color: var(--muted); }
+
+  .charts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .chart-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    background: #fff;
+    text-align: center;
+  }
+  .chart-card img {
+    max-width: 100%;
+    border-radius: 8px;
+    cursor: zoom-in;
+  }
+  .chart-tip { font-size: 12px; color: var(--subtle); margin-top: 4px; }
+
+  .copy-box {
+    width: 100%;
+    min-height: 170px;
+    font-family: Consolas, "Microsoft YaHei", monospace;
+    font-size: 13px;
+    padding: 12px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    color: var(--text);
+    resize: vertical;
+  }
+
+  /* 教程图解 */
+  .tut-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+    gap: 16px;
+  }
+  .tut-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    background: #fff;
+  }
+  .tut-card h3 {
+    margin: 0 0 8px;
+    font-size: 15.5px;
+    color: #1e3a8a;
+  }
+  .tut-svg-wrap {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 8px;
+    margin: 10px 0;
+    text-align: center;
+  }
+  .tut-svg-wrap svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+  .tut-bullets {
+    margin: 8px 0 0 18px;
+    padding: 0;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  .tut-bullets li { margin-bottom: 5px; }
+
+  /* 多机列表 */
+  .multi-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 8px;
+  }
+  .multi-row .unit-name { width: 150px; }
+
+  /* 标准表格 */
+  table.std-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  table.std-table th, table.std-table td {
+    border-bottom: 1px solid #e2e8f0;
+    padding: 9px 10px;
+    text-align: left;
+  }
+  table.std-table th { background: #f1f5f9; color: #334155; }
+
+  /* 放大看图灯箱 */
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.85);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    cursor: zoom-out;
+  }
+  .lightbox.show { display: flex; }
+  .lightbox img { max-width: 95vw; max-height: 92vh; border-radius: 10px; background: #fff; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 120;
+  }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 720px) {
+    .tut-grid, .charts-grid { grid-template-columns: 1fr; }
+    .input-row, .step-hint, .grid-3 { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"/>
+        <circle cx="12" cy="12" r="3"/>
+        <line x1="12" y1="3" x2="12" y2="6"/>
+        <line x1="12" y1="18" x2="12" y2="21"/>
+        <line x1="3" y1="12" x2="6" y2="12"/>
+        <line x1="18" y1="12" x2="21" y2="12"/>
+      </svg>
+    </div>
+    <div>
+      <h1>激光雷达来料精度验收工具</h1>
+      <p>零专用仪器 · 10 分钟揪出光学畸变/歪斜/平墙弯曲/热漂移</p>
+    </div>
+  </div>
+  <nav class="nav-tabs">
+    <button class="nav-btn active" data-tab="single">单机自检（无标尺雷达）</button>
+    <button class="nav-btn" data-tab="multi">多机并排互检（2~6台）</button>
+    <button class="nav-btn" data-tab="tutorial">新手图解教程（3分钟上手）</button>
+  </nav>
+  <button class="exit-btn" onclick="shutdownApp()">安全退出</button>
+</header>
+
+<main class="container">
+
+  <!-- ==================== TAB 1: 单机自检 ==================== -->
+  <section id="tab-single" class="panel active">
+    <div class="demo-bar">
+      <div class="demo-bar-text">
+        <strong>第一次用？还没拍真实点云？</strong> 点右侧按钮一键生成逼真走廊样本，立刻体验完整检测报告与退换判定！
+      </div>
+      <div class="demo-actions">
+        <button class="btn btn-green" onclick="runDemo('healthy')">体验演练：测一台健康雷达</button>
+        <button class="btn btn-red-soft" onclick="runDemo('defective')">体验演练：测一台畸变坏机</button>
+        <button class="btn btn-blue-soft" onclick="switchTab('tutorial')">看图学怎么拍点云 →</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">单机自检配置（无需标尺雷达，1 台新机 + 1 把钢卷尺即可）</h2>
+          <p class="card-sub">支持直接选包含多帧 .pcd 的文件夹，或单个合并好的 .pcd / .ply / .xyz 文件（Livox Viewer、PCL、Open3D 均兼容）。</p>
+        </div>
+      </div>
+
+      <div class="step-box">
+        <div class="step-header">
+          <span class="step-num">0</span>
+          <span class="step-title">设备编号 / 名称</span>
+          <span class="tag tag-opt">写进报告</span>
+        </div>
+        <div class="input-row">
+          <input type="text" id="s_name" class="path-input" value="待测新雷达" placeholder="例如：Livox-SN20261226-01" />
+        </div>
+      </div>
+
+      <div class="step-box">
+        <div class="step-header">
+          <span class="step-num">1</span>
+          <span class="step-title">刚通电 0° 正放点云（冷机基线）</span>
+          <span class="tag tag-opt">选填 · 测热漂移</span>
+        </div>
+        <p class="step-hint">雷达摆在室内 10~15 米走廊/车库正放，刚通电第 1 分钟静止录 5~10 秒。如果只想测几何畸变可留空跳过。</p>
+        <div class="input-row">
+          <input type="text" id="s_cold0" class="path-input" placeholder="选填：选择 01_cold_0deg 文件夹或 .pcd 文件" />
+          <button class="btn" onclick="browseTo('s_cold0', 'folder', '选择 01_cold_0deg 文件夹')">选文件夹</button>
+          <button class="btn" onclick="browseTo('s_cold0', 'file', '选择冷态点云文件')">选单文件</button>
+        </div>
+      </div>
+
+      <div class="step-box">
+        <div class="step-header">
+          <span class="step-num">2</span>
+          <span class="step-title">预热 30 分钟后 0° 正放点云（热机主扫描）</span>
+          <span class="tag tag-req">必填</span>
+        </div>
+        <p class="step-hint">原地不动通电预热 30 分钟后录 5~10 秒（用于测平墙噪点、4 米弯曲度、通道宽高、以及 90° 侧躺基准）。</p>
+        <div class="input-row">
+          <input type="text" id="s_warm0" class="path-input" placeholder="必填：选择 02_warm_0deg 文件夹或 .pcd 文件" />
+          <button class="btn btn-blue-soft" onclick="browseTo('s_warm0', 'folder', '选择 02_warm_0deg 文件夹')">选文件夹</button>
+          <button class="btn" onclick="browseTo('s_warm0', 'file', '选择热态 0° 点云文件')">选单文件</button>
+        </div>
+      </div>
+
+      <div class="step-box">
+        <div class="step-header">
+          <span class="step-num">3</span>
+          <span class="step-title">原地绕镜头轴侧躺转 90° 点云（专抓歪斜畸变）</span>
+          <span class="tag tag-req">必填</span>
+        </div>
+        <p class="step-hint">不断电，像拧旋钮一样把雷达绕“看出去的视线轴”侧立转约 90°（位置错开几厘米、歪几度完全没关系），对着同一片墙角录 5~10 秒。</p>
+        <div class="input-row">
+          <input type="text" id="s_roll90" class="path-input" placeholder="必填：选择 03_warm_90roll 文件夹或 .pcd 文件" />
+          <button class="btn btn-blue-soft" onclick="browseTo('s_roll90', 'folder', '选择 03_warm_90roll 文件夹')">选文件夹</button>
+          <button class="btn" onclick="browseTo('s_roll90', 'file', '选择 90° 侧躺点云文件')">选单文件</button>
+        </div>
+      </div>
+
+      <div class="step-box">
+        <div class="step-header">
+          <span class="step-num">4</span>
+          <span class="step-title">钢卷尺实测通道宽高（兜底“横竖一起等比例放大”）</span>
+          <span class="tag tag-rec">强烈建议填</span>
+        </div>
+        <p class="step-hint">在距离雷达约 8~10 米处（比如 9.0 米），拿普通钢卷尺或手持测距仪量准左右两墙净宽（和地面到天花板净高），填入下方（单位：米）。</p>
+        <div class="grid-3">
+          <div class="field-group">
+            <label for="s_slicex">卷尺测量位置离雷达几米（默认 9.0）</label>
+            <input type="number" step="0.1" id="s_slicex" value="9.0" />
+          </div>
+          <div class="field-group">
+            <label for="s_width">钢卷尺实测净宽（米，如 4.215）</label>
+            <input type="number" step="0.001" id="s_width" placeholder="例如：4.215（可留空）" />
+          </div>
+          <div class="field-group">
+            <label for="s_height">钢卷尺实测净高（米，选填）</label>
+            <input type="number" step="0.001" id="s_height" placeholder="例如：3.180（可留空）" />
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:16px">
+        <button id="btn-run-single" class="btn btn-primary" onclick="startSingleCheck()">开始一键体检（约 10 秒出报告）</button>
+        <button class="btn" onclick="clearSingleForm()">清空表单</button>
+      </div>
+
+      <div id="prog-single" class="progress-wrap">
+        <div style="display:flex;justify-content:space-between;font-size:13.5px;font-weight:700;color:#1e40af">
+          <span id="prog-single-msg">准备中...</span>
+          <span id="prog-single-pct">0%</span>
+        </div>
+        <div class="progress-track"><div id="prog-single-fill" class="progress-fill"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: 多机并排互检 ==================== -->
+  <section id="tab-multi" class="panel">
+    <div class="demo-bar">
+      <div class="demo-bar-text">
+        <strong>一次买 2~6 台新机，或者手头有 1 台老“标尺机”？</strong> 并排同向拍 10 秒即可两两互测，连侧躺和卷尺都省了！
+      </div>
+      <div class="demo-actions">
+        <button class="btn btn-blue-soft" onclick="runDemo('multi')">体验演练：3 台新机自动揪出坏机</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">多机并排一致性互检（支持 2~6 台雷达）</h2>
+          <p class="card-sub">将多台雷达相距 0.5~1 米并排摆好、同向对着 10~15 米室内立体场景静拍 10 秒。若其中 1 台是已知健康机，可勾选它作为“标尺基准”；若全是新机且 ≥3 台，程序自动揪出离群坏机。</p>
+        </div>
+        <button class="btn btn-blue-soft" onclick="addMultiRow()">+ 增加一台雷达</button>
+      </div>
+
+      <div id="multi-list"></div>
+
+      <div style="margin-top:10px;font-size:13px;color:var(--muted)">
+        <label style="cursor:pointer;display:inline-flex;align-items:center;gap:6px">
+          <input type="radio" name="ref_unit" value="" checked /> 无已知标尺机（全部新机两两互测，3台以上自动锁定问题机）
+        </label>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:16px">
+        <button id="btn-run-multi" class="btn btn-primary" onclick="startMultiCheck()">开始多机一键互检</button>
+      </div>
+
+      <div id="prog-multi" class="progress-wrap">
+        <div style="display:flex;justify-content:space-between;font-size:13.5px;font-weight:700;color:#1e40af">
+          <span id="prog-multi-msg">准备中...</span>
+          <span id="prog-multi-pct">0%</span>
+        </div>
+        <div class="progress-track"><div id="prog-multi-fill" class="progress-fill"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: 新手图解教程 ==================== -->
+  <section id="tab-tutorial" class="panel">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">新手 3 分钟看图上手：没有“标尺雷达”怎么把新机验准？</h2>
+          <p class="card-sub">不需要全站仪、不需要买标定板，找一条 10~15 米室内走廊/车库通道 + 1 把 5 米普通钢卷尺就能测出全部隐藏畸变。</p>
+        </div>
+        <button class="btn btn-primary" onclick="switchTab('single')">看懂了，去开始检测 →</button>
+      </div>
+
+      <div class="tut-grid">
+        <!-- 图 1：场地选型俯视图 -->
+        <div class="tut-card">
+          <h3>第 1 步：选对场地（办公室走廊 / 车库 / 仓库通道）</h3>
+          <div class="tut-svg-wrap">
+            <svg viewBox="0 0 460 220" xmlns="http://www.w3.org/2000/svg">
+              <rect x="20" y="24" width="420" height="172" rx="8" fill="#f1f5f9" stroke="#334155" stroke-width="3"/>
+              <!-- 尽头平墙 -->
+              <line x1="440" y1="24" x2="440" y2="196" stroke="#2563eb" stroke-width="6"/>
+              <text x="424" y="114" font-size="12" font-weight="bold" fill="#1d4ed8" text-anchor="end">尽头平墙</text>
+              <text x="424" y="130" font-size="11" fill="#1d4ed8" text-anchor="end">(距雷达10~15米)</text>
+              <!-- 左右墙标签 -->
+              <text x="230" y="17" font-size="12" font-weight="bold" fill="#334155" text-anchor="middle">左侧墙面（水泥/白墙，避开大玻璃和镜子）</text>
+              <text x="230" y="213" font-size="12" font-weight="bold" fill="#334155" text-anchor="middle">右侧墙面（通道净宽建议 3.5 ~ 6 米）</text>
+              <!-- 激光雷达与视场角 -->
+              <polygon points="56,110 436,30 436,190" fill="#3b82f6" fill-opacity="0.10" stroke="#60a5fa" stroke-dasharray="5,4"/>
+              <rect x="34" y="96" width="26" height="28" rx="5" fill="#0f172a"/>
+              <circle cx="54" cy="110" r="4" fill="#38bdf8"/>
+              <text x="47" y="88" font-size="11" font-weight="bold" fill="#0f172a" text-anchor="middle">雷达</text>
+              <!-- 9m 钢卷尺切片线 -->
+              <line x1="310" y1="28" x2="310" y2="192" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="6,4"/>
+              <text x="310" y="54" font-size="11.5" font-weight="bold" fill="#dc2626" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:3px">9m 处钢卷尺</text>
+              <text x="310" y="69" font-size="11.5" font-weight="bold" fill="#dc2626" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:3px">量左右墙净宽</text>
+              <!-- 距离标注箭头 -->
+              <line x1="60" y1="176" x2="306" y2="176" stroke="#059669" stroke-width="1.8"/>
+              <text x="183" y="170" font-size="11" font-weight="bold" fill="#059669" text-anchor="middle">约 8 ~ 10 米（记下距离）</text>
+            </svg>
+          </div>
+          <ul class="tut-bullets">
+            <li>场地尺寸建议：<strong>纵深 10~15 米、宽 3.5~6 米、高 2.5~4 米</strong>（贴近 10~15 米测 4 米级工业目标的常见视角）。</li>
+            <li>画面里要同时拍到<strong>前墙、左右墙（或柱子）、地面和顶</strong>，不要只对着一面光秃秃的白墙。</li>
+            <li>录点云的那 10 秒钟内，通道里不要有人走动。</li>
+          </ul>
+        </div>
+
+        <!-- 图 2：0° 正放 vs 90° 侧躺示意图 -->
+        <div class="tut-card">
+          <h3>第 2 步：核心动作——0° 正放 & 原地侧躺转 90°</h3>
+          <div class="tut-svg-wrap">
+            <svg viewBox="0 0 460 220" xmlns="http://www.w3.org/2000/svg">
+              <!-- 左侧：正确动作 -->
+              <rect x="10" y="12" width="275" height="196" rx="10" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="2"/>
+              <text x="148" y="34" font-size="13" font-weight="bold" fill="#065f46" text-anchor="middle">正确：绕“镜头朝向轴”像拧旋钮侧翻 90°</text>
+              <!-- 正放雷达 -->
+              <rect x="34" y="88" width="76" height="44" rx="7" fill="#1e293b"/>
+              <circle cx="72" cy="110" r="14" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2"/>
+              <text x="72" y="76" font-size="11.5" font-weight="bold" fill="#0f172a" text-anchor="middle">0° 正放（横着）</text>
+              <text x="72" y="150" font-size="11" fill="#475569" text-anchor="middle">镜头对着走廊</text>
+              <!-- 旋转箭头 -->
+              <path d="M 124 108 Q 148 78 172 108" fill="none" stroke="#059669" stroke-width="3" marker-end="url(#arrG)"/>
+              <text x="148" y="132" font-size="12" font-weight="bold" fill="#059669" text-anchor="middle">侧翻 90°</text>
+              <!-- 侧躺雷达 -->
+              <rect x="200" y="72" width="44" height="76" rx="7" fill="#1e293b"/>
+              <circle cx="222" cy="110" r="14" fill="#f97316" stroke="#ffedd5" stroke-width="2"/>
+              <text x="222" y="62" font-size="11.5" font-weight="bold" fill="#c2410c" text-anchor="middle">90° 侧躺（竖立）</text>
+              <text x="222" y="168" font-size="11" fill="#475569" text-anchor="middle">镜头仍对着同一面墙</text>
+
+              <!-- 右侧：错误动作提醒 -->
+              <rect x="298" y="12" width="152" height="196" rx="10" fill="#fef2f2" stroke="#fca5a5" stroke-width="2"/>
+              <text x="374" y="34" font-size="13" font-weight="bold" fill="#991b1b" text-anchor="middle">错误做法</text>
+              <rect x="344" y="88" width="60" height="40" rx="6" fill="#64748b"/>
+              <line x1="374" y1="68" x2="374" y2="148" stroke="#dc2626" stroke-width="2" stroke-dasharray="4,3"/>
+              <path d="M 332 108 L 315 108 M 416 108 L 433 108" stroke="#dc2626" stroke-width="2.5"/>
+              <text x="374" y="168" font-size="11.5" font-weight="bold" fill="#991b1b" text-anchor="middle">不要水平左右转头！</text>
+              <text x="374" y="185" font-size="11" fill="#7f1d1d" text-anchor="middle">（会拍不到同一面墙）</text>
+
+              <defs>
+                <marker id="arrG" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#059669"/>
+                </marker>
+              </defs>
+            </svg>
+          </div>
+          <ul class="tut-bullets">
+            <li><strong>防漂移顺序</strong>：刚通电 1 分钟录 <code>01_cold_0deg</code> → 原地不动通电预热 30 分钟录 <code>02_warm_0deg</code> → 侧翻 90° 录 <code>03_warm_90roll</code>。</li>
+            <li><strong>容错极高</strong>：侧翻时不需要绝对 90°，哪怕翻成 85° 或挪动了 5 厘米，软件也会自动精配准并校验角度。</li>
+          </ul>
+        </div>
+
+        <!-- 图 3：钢卷尺量宽高断面图 -->
+        <div class="tut-card">
+          <h3>第 3 步：钢卷尺在 9 米处量一次宽高（堵死等比例放大）</h3>
+          <div class="tut-svg-wrap">
+            <svg viewBox="0 0 460 210" xmlns="http://www.w3.org/2000/svg">
+              <rect x="75" y="28" width="310" height="150" fill="#ffffff" stroke="#334155" stroke-width="4"/>
+              <text x="230" y="18" font-size="12" font-weight="bold" fill="#334155" text-anchor="middle">通道横截面（离雷达约 9 米处，贴墙量净尺寸）</text>
+              <!-- 宽度双箭头 -->
+              <line x1="80" y1="103" x2="380" y2="103" stroke="#dc2626" stroke-width="3"/>
+              <polygon points="78,103 90,97 90,109" fill="#dc2626"/>
+              <polygon points="382,103 370,97 370,109" fill="#dc2626"/>
+              <rect x="148" y="88" width="164" height="28" rx="6" fill="#fef2f2" stroke="#fca5a5"/>
+              <text x="230" y="106" font-size="12.5" font-weight="bold" fill="#b91c1c" text-anchor="middle">通道净宽（如 4.215 m）</text>
+              <!-- 高度双箭头 -->
+              <line x1="125" y1="33" x2="125" y2="173" stroke="#059669" stroke-width="3"/>
+              <polygon points="125,31 119,43 131,43" fill="#059669"/>
+              <polygon points="125,175 119,163 131,163" fill="#059669"/>
+              <rect x="132" y="135" width="144" height="26" rx="6" fill="#ecfdf5" stroke="#6ee7b7"/>
+              <text x="204" y="152" font-size="12" font-weight="bold" fill="#065f46" text-anchor="middle">地到顶净高（选填）</text>
+              <!-- 左右墙标识 -->
+              <text x="64" y="108" font-size="12" font-weight="bold" fill="#334155" text-anchor="end">左墙</text>
+              <text x="396" y="108" font-size="12" font-weight="bold" fill="#334155" text-anchor="start">右墙</text>
+              <text x="230" y="198" font-size="11.5" fill="#475569" text-anchor="middle">程序用几千个点拟合平面求墙距，精度 &lt;0.3mm，无需肉眼去点边缘！</text>
+            </svg>
+          </div>
+          <ul class="tut-bullets">
+            <li>如果雷达有 <code>+2.5 mm/m</code> 的等比例放大，4 米宽走廊里点云会比钢卷尺多出 <strong>10 mm</strong>，普通钢卷尺一量就现原形。</li>
+            <li>若厂房太宽没有 4~6 米的左右墙，可对着两根立柱侧面或靠墙放两个平纸箱量间距。</li>
+          </ul>
+        </div>
+
+        <!-- 图 4：多机并排互检 -->
+        <div class="tut-card">
+          <h3>省事进阶：买 2~4 台新机时，直接并排同向拍 10 秒</h3>
+          <div class="tut-svg-wrap">
+            <svg viewBox="0 0 460 210" xmlns="http://www.w3.org/2000/svg">
+              <rect x="20" y="18" width="420" height="174" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+              <!-- 场景墙角 -->
+              <polyline points="260,30 426,30 426,180 280,180" fill="none" stroke="#334155" stroke-width="4"/>
+              <rect x="330" y="75" width="28" height="28" fill="#94a3b8"/>
+              <text x="378" y="64" font-size="11.5" font-weight="bold" fill="#334155" text-anchor="middle">10~15m 立体墙角/柱子</text>
+              <!-- 3台并排雷达 -->
+              <rect x="46" y="42" width="38" height="24" rx="5" fill="#059669"/>
+              <text x="65" y="58" font-size="10.5" font-weight="bold" fill="#fff" text-anchor="middle">新机A</text>
+              <rect x="46" y="92" width="38" height="24" rx="5" fill="#2563eb"/>
+              <text x="65" y="108" font-size="10.5" font-weight="bold" fill="#fff" text-anchor="middle">新机B</text>
+              <rect x="46" y="142" width="38" height="24" rx="5" fill="#dc2626"/>
+              <text x="65" y="158" font-size="10.5" font-weight="bold" fill="#fff" text-anchor="middle">新机C</text>
+              <!-- 视场线 -->
+              <line x1="86" y1="54" x2="360" y2="95" stroke="#10b981" stroke-dasharray="4,3"/>
+              <line x1="86" y1="104" x2="360" y2="105" stroke="#3b82f6" stroke-dasharray="4,3"/>
+              <line x1="86" y1="154" x2="360" y2="115" stroke="#ef4444" stroke-dasharray="4,3"/>
+              <text x="200" y="176" font-size="11.5" font-weight="bold" fill="#1e3a8a" text-anchor="middle">相距 0.5~1m 同向静拍 → 自动揪出不一致的那台！</text>
+            </svg>
+          </div>
+          <ul class="tut-bullets">
+            <li>如果以后留了 1 台验证过优质的备件当<strong>“标尺雷达”</strong>，每来一台新雷达并排拍 10 秒就能 100% 验清 6 个方向形变。</li>
+            <li>一次买 3 台以上新机时，即使没有标尺机，两两互测也能自动锁定“和另外两台都对不上”的问题个体。</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 验收标准汇总表 -->
+      <div style="margin-top:20px">
+        <h3 style="margin:0 0 10px;font-size:15.5px">验收分级红线一览（按 12 米外测 4 米级工业目标的毫米级精度需求标定）</h3>
+        <table class="std-table">
+          <thead>
+            <tr>
+              <th>体检项目</th>
+              <th>优质（可放主基准位）</th>
+              <th>合格（建议放侧视辅位）</th>
+              <th>不合格（直接退换货）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>三维歪斜与整体缩放</strong></td>
+              <td style="color:#065f46;font-weight:700">≤ 0.5 mm/m</td>
+              <td style="color:#92400e;font-weight:700">0.5 ~ 1.0 mm/m</td>
+              <td style="color:#991b1b;font-weight:700">&gt; 1.0 mm/m</td>
+            </tr>
+            <tr>
+              <td><strong>12 米平墙噪点厚度 (RMS)</strong></td>
+              <td style="color:#065f46;font-weight:700">≤ 12 mm</td>
+              <td style="color:#92400e;font-weight:700">12 ~ 15 mm</td>
+              <td style="color:#991b1b;font-weight:700">&gt; 15 mm</td>
+            </tr>
+            <tr>
+              <td><strong>4 米平墙弯曲度</strong></td>
+              <td style="color:#065f46;font-weight:700">≤ 3 mm</td>
+              <td style="color:#92400e;font-weight:700">3 ~ 5 mm</td>
+              <td style="color:#991b1b;font-weight:700">&gt; 5 mm</td>
+            </tr>
+            <tr>
+              <td><strong>30 分钟通电热漂移</strong></td>
+              <td style="color:#065f46;font-weight:700">≤ 2 mm 且 ≤ 0.025°</td>
+              <td style="color:#92400e;font-weight:700">2 ~ 4 mm</td>
+              <td style="color:#991b1b;font-weight:700">&gt; 4 mm 或 &gt; 0.05°</td>
+            </tr>
+            <tr>
+              <td><strong>原始点云有效回波率</strong></td>
+              <td style="color:#065f46;font-weight:700">≥ 99.5%</td>
+              <td style="color:#92400e;font-weight:700">98.5% ~ 99.5%</td>
+              <td style="color:#991b1b;font-weight:700">&lt; 98.5%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 共用结果报告区 ==================== -->
+  <section id="report-area" class="report-section">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">体检结果报告</h2>
+          <p id="rep-meta" class="card-sub"></p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-blue-soft" onclick="copySupplierText()">一键复制纯文本报告（发微信/售后）</button>
+          <button class="btn btn-green" onclick="downloadHtmlReport()">下载离线 HTML 归档报告</button>
+        </div>
+      </div>
+
+      <div id="verdict-banner" class="verdict-banner">
+        <div id="verdict-title" class="verdict-title"></div>
+        <p id="verdict-desc" class="verdict-desc"></p>
+        <p id="verdict-rec" class="verdict-rec"></p>
+      </div>
+
+      <div id="warn-box" class="warn-box" style="display:none"></div>
+
+      <h3 style="margin:6px 0 10px;font-size:15.5px">一、各项实测指标</h3>
+      <div id="metrics-grid" class="metrics-grid"></div>
+
+      <h3 style="margin:14px 0 10px;font-size:15.5px">二、高清诊断图（点击任意图片可放大查看）</h3>
+      <div id="charts-grid" class="charts-grid"></div>
+
+      <h3 style="margin:14px 0 8px;font-size:15.5px">三、可直接复制给供应商 / 微信群的纯文本核验单</h3>
+      <textarea id="supplier-text" class="copy-box" readonly></textarea>
+    </div>
+  </section>
+
+</main>
+
+<!-- 放大看图灯箱 -->
+<div id="lightbox" class="lightbox" onclick="this.classList.remove('show')">
+  <img id="lightbox-img" src="" alt="放大预览" />
+</div>
+
+<!-- 退出蒙版 -->
+<div id="exit-overlay" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.92);color:#fff;z-index:200;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px">
+  <h2 style="margin:0 0 8px">程序已安全退出</h2>
+  <p style="color:#cbd5e1;margin:0">您现在可以直接关闭此窗口。</p>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  let lastJobId = null;
+  let multiRowCounter = 0;
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function switchTab(tabName) {
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.tab === tabName);
+    });
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    const target = document.getElementById("tab-" + tabName);
+    if (target) target.classList.add("active");
+  }
+
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  async function browseTo(inputId, mode, title) {
+    try {
+      const resp = await fetch("/api/browse", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode, title })
+      });
+      const data = await resp.json();
+      if (!data.ok) {
+        alert(data.error || "无法打开文件选择框，请手动粘贴路径。");
+        return;
+      }
+      if (data.path) {
+        document.getElementById(inputId).value = data.path;
+      }
+    } catch (e) {
+      alert("调用系统文件框失败：" + e);
+    }
+  }
+
+  function clearSingleForm() {
+    ["s_cold0", "s_warm0", "s_roll90", "s_width", "s_height"].forEach(id => {
+      document.getElementById(id).value = "";
+    });
+    document.getElementById("s_name").value = "待测新雷达";
+    document.getElementById("s_slicex").value = "9.0";
+    document.getElementById("report-area").classList.remove("show");
+  }
+
+  function addMultiRow(name = "", path = "") {
+    const list = document.getElementById("multi-list");
+    if (list.children.length >= 6) {
+      showToast("单次最多支持 6 台雷达互检");
+      return;
+    }
+    const idx = multiRowCounter++;
+    const inpId = "m_path_" + idx;
+    const row = document.createElement("div");
+    row.className = "multi-row";
+    row.dataset.rowIdx = String(idx);
+    row.innerHTML = `
+      <label style="font-size:12.5px;color:#1e40af;font-weight:600;white-space:nowrap;cursor:pointer">
+        <input type="radio" name="ref_unit" value="${idx}" /> 设为标尺机
+      </label>
+      <input type="text" class="unit-name" value="${name || ("新雷达" + (list.children.length + 1))}" placeholder="雷达名称" />
+      <input type="text" id="${inpId}" class="path-input unit-path" value="${path}" placeholder="选择该雷达点云文件夹或 .pcd 文件" />
+      <button class="btn" onclick="browseTo('${inpId}', 'folder', '选择雷达点云文件夹')">选文件夹</button>
+      <button class="btn" onclick="browseTo('${inpId}', 'file', '选择雷达点云文件')">选单文件</button>
+      <button class="btn btn-red-soft" onclick="removeMultiRow(this)">删除</button>
+    `;
+    list.appendChild(row);
+  }
+
+  function removeMultiRow(btn) {
+    const list = document.getElementById("multi-list");
+    if (list.children.length <= 2) {
+      showToast("多机互检至少保留 2 台雷达");
+      return;
+    }
+    btn.closest(".multi-row").remove();
+  }
+
+  // 初始化 3 行默认多机输入槽
+  addMultiRow("雷达1", "");
+  addMultiRow("雷达2", "");
+  addMultiRow("雷达3", "");
+
+  async function runDemo(kind) {
+    showToast("正在生成模拟走廊点云样本...");
+    try {
+      const resp = await fetch("/api/demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind })
+      });
+      const res = await resp.json();
+      if (!res.ok) {
+        alert(res.error || "生成模拟样本失败");
+        return;
+      }
+      if (kind === "healthy" || kind === "defective") {
+        switchTab("single");
+        const d = res.data;
+        document.getElementById("s_name").value = d.lidar_name;
+        document.getElementById("s_cold0").value = d.cold_0deg;
+        document.getElementById("s_warm0").value = d.warm_0deg;
+        document.getElementById("s_roll90").value = d.warm_90roll;
+        document.getElementById("s_slicex").value = d.slice_x_m;
+        document.getElementById("s_width").value = d.true_width_m;
+        document.getElementById("s_height").value = d.true_height_m;
+        showToast("已自动填入模拟样本，正在开始体检...");
+        startSingleCheck();
+      } else if (kind === "multi") {
+        switchTab("multi");
+        const list = document.getElementById("multi-list");
+        list.innerHTML = "";
+        multiRowCounter = 0;
+        res.data.units.forEach(u => addMultiRow(u.name, u.path));
+        document.querySelector('input[name="ref_unit"][value=""]').checked = true;
+        showToast("已自动填入 3 台模拟新机，正在开始互检...");
+        startMultiCheck();
+      }
+    } catch (e) {
+      alert("模拟体验启动失败：" + e);
+    }
+  }
+
+  async function startSingleCheck() {
+    const payload = {
+      lidar_name: document.getElementById("s_name").value,
+      cold_0deg: document.getElementById("s_cold0").value,
+      warm_0deg: document.getElementById("s_warm0").value,
+      warm_90roll: document.getElementById("s_roll90").value,
+      slice_x_m: document.getElementById("s_slicex").value,
+      true_width_m: document.getElementById("s_width").value,
+      true_height_m: document.getElementById("s_height").value,
+    };
+    const btn = document.getElementById("btn-run-single");
+    btn.disabled = true;
+    setProgress("single", 5, "正在提交分析任务...");
+    try {
+      const resp = await fetch("/api/run-single", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      if (!data.ok) {
+        hideProgress("single");
+        btn.disabled = false;
+        alert(data.error || "参数校验失败");
+        return;
+      }
+      pollJob(data.job_id, "single", btn);
+    } catch (e) {
+      hideProgress("single");
+      btn.disabled = false;
+      alert("提交任务失败：" + e);
+    }
+  }
+
+  async function startMultiCheck() {
+    const rows = Array.from(document.querySelectorAll("#multi-list .multi-row"));
+    const checkedRadio = document.querySelector('input[name="ref_unit"]:checked');
+    const checkedRowId = checkedRadio ? checkedRadio.value : "";
+
+    const units = [];
+    let refIndex = null;
+    rows.forEach(row => {
+      const name = row.querySelector(".unit-name").value.trim();
+      const path = row.querySelector(".unit-path").value.trim();
+      if (path) {
+        if (checkedRowId && row.dataset.rowIdx === checkedRowId) {
+          refIndex = units.length;
+        }
+        units.push({ name, path });
+      }
+    });
+
+    const btn = document.getElementById("btn-run-multi");
+    btn.disabled = true;
+    setProgress("multi", 5, "正在提交多机互检任务...");
+    try {
+      const resp = await fetch("/api/run-multi", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ units, reference_index: refIndex })
+      });
+      const data = await resp.json();
+      if (!data.ok) {
+        hideProgress("multi");
+        btn.disabled = false;
+        alert(data.error || "参数校验失败");
+        return;
+      }
+      pollJob(data.job_id, "multi", btn);
+    } catch (e) {
+      hideProgress("multi");
+      btn.disabled = false;
+      alert("提交任务失败：" + e);
+    }
+  }
+
+  function setProgress(kind, pct, msg) {
+    const wrap = document.getElementById("prog-" + kind);
+    wrap.classList.add("show");
+    document.getElementById("prog-" + kind + "-pct").textContent = pct + "%";
+    document.getElementById("prog-" + kind + "-msg").textContent = msg;
+    document.getElementById("prog-" + kind + "-fill").style.width = pct + "%";
+  }
+
+  function hideProgress(kind) {
+    document.getElementById("prog-" + kind).classList.remove("show");
+  }
+
+  function pollJob(jobId, kind, btn) {
+    const timer = setInterval(async () => {
+      try {
+        const resp = await fetch("/api/job/" + jobId);
+        const data = await resp.json();
+        if (!data.ok) {
+          clearInterval(timer);
+          btn.disabled = false;
+          alert(data.error || "查询任务失败");
+          return;
+        }
+        setProgress(kind, data.progress || 0, data.message || "计算中...");
+        if (data.status === "done") {
+          clearInterval(timer);
+          btn.disabled = false;
+          lastJobId = jobId;
+          renderReport(data.report);
+          showToast("体检完成！已生成可视化报告");
+        } else if (data.status === "error") {
+          clearInterval(timer);
+          btn.disabled = false;
+          alert("分析过程中发生错误：\n" + (data.error || "未知错误"));
+        }
+      } catch (e) {
+        clearInterval(timer);
+        btn.disabled = false;
+        alert("与本地服务通信中断：" + e);
+      }
+    }, 350);
+  }
+
+  function renderReport(rep) {
+    const area = document.getElementById("report-area");
+    area.classList.add("show");
+    document.getElementById("rep-meta").textContent =
+      `设备：${rep.lidar_name}  ·  时间：${rep.created_at}  ·  坐标系：${rep.coord_note}`;
+
+    const banner = document.getElementById("verdict-banner");
+    banner.className = "verdict-banner verdict-" + rep.overall_grade;
+    document.getElementById("verdict-title").textContent = rep.overall_title;
+    document.getElementById("verdict-desc").textContent = rep.overall_summary;
+    document.getElementById("verdict-rec").textContent = "处理建议：" + rep.recommendation;
+
+    const warnBox = document.getElementById("warn-box");
+    if (rep.warnings && rep.warnings.length > 0) {
+      warnBox.style.display = "block";
+      warnBox.innerHTML = "<strong>特别提醒：</strong><ul>" +
+        rep.warnings.map(w => `<li>${escapeHtml(w)}</li>`).join("") + "</ul>";
+    } else {
+      warnBox.style.display = "none";
+    }
+
+    const stLabel = {
+      EXCELLENT: "优质",
+      ACCEPTABLE: "合格",
+      FAIL: "超标·拒收",
+      WARN: "需复核",
+      SKIP: "未测"
+    };
+    const grid = document.getElementById("metrics-grid");
+    grid.innerHTML = rep.items.map(it => `
+      <div class="metric-card st-${it.status}">
+        <div class="metric-top">
+          <span class="metric-name">${escapeHtml(it.title)}</span>
+          <span class="pill pill-${it.status}">${stLabel[it.status] || it.status}</span>
+        </div>
+        <div class="metric-val">${escapeHtml(it.value_text)}</div>
+        <div class="metric-thresh">标准：${escapeHtml(it.threshold_text)}</div>
+        <div class="metric-exp">${escapeHtml(it.plain_explanation)}</div>
+      </div>
+    `).join("");
+
+    const chartsGrid = document.getElementById("charts-grid");
+    const chartEntries = Object.entries(rep.charts || {});
+    if (chartEntries.length > 0) {
+      chartsGrid.innerHTML = chartEntries.map(([k, uri]) => `
+        <div class="chart-card">
+          <img src="${uri}" alt="${escapeHtml(k)}" onclick="openLightbox(this.src)" />
+          <div class="chart-tip">点击图片放大查看细节</div>
+        </div>
+      `).join("");
+    } else {
+      chartsGrid.innerHTML = '<div style="color:var(--subtle)">暂无可视化诊断图</div>';
+    }
+
+    document.getElementById("supplier-text").value = rep.supplier_text || "";
+    area.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function openLightbox(src) {
+    document.getElementById("lightbox-img").src = src;
+    document.getElementById("lightbox").classList.add("show");
+  }
+
+  async function copySupplierText() {
+    const txt = document.getElementById("supplier-text").value;
+    if (!txt) return;
+    try {
+      await navigator.clipboard.writeText(txt);
+      showToast("已复制纯文本报告，可直接粘贴到微信或邮件！");
+    } catch (_) {
+      const box = document.getElementById("supplier-text");
+      box.select();
+      document.execCommand("copy");
+      showToast("已复制纯文本报告！");
+    }
+  }
+
+  function downloadHtmlReport() {
+    if (!lastJobId) return;
+    window.location.href = "/api/export-html/" + lastJobId;
+  }
+
+  async function shutdownApp() {
+    if (!confirm("确定要退出激光雷达来料验收工具吗？")) return;
+    try {
+      await fetch("/api/shutdown", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    } catch (_) {}
+    document.getElementById("exit-overlay").style.display = "flex";
+    setTimeout(() => window.close(), 600);
+  }
+</script>
+</body>
+</html>
